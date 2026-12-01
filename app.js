@@ -108,6 +108,7 @@ function loadFile(file) {
       if (token !== uploadToken) return;
       console.error(err);
       setDocStatus('danger', 'Indexing failed');
+      showError(`Indexing failed: ${err.message}`); // visible in the document pane, not only in the chat thread
       status.classList.add('error-message');
       status.textContent = `Sorry, the contract could not be indexed (${err.message}). Please upload it again using "Replace file".`;
     })
