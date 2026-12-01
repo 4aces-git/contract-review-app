@@ -11,6 +11,21 @@ const input = document.getElementById('chat-input');
 const sendBtn = document.getElementById('send-btn');
 const messages = document.getElementById('messages');
 
+// Presentation-only references (no integration logic depends on these).
+const docHeader = document.getElementById('doc-header');
+const docNameEl = document.getElementById('doc-name');
+const docStatus = document.getElementById('doc-status');
+const emptyState = document.getElementById('empty-state');
+const openLink = document.getElementById('open-link');
+const chatContext = document.getElementById('chat-context');
+const suggestions = document.getElementById('suggestions');
+const workspace = document.querySelector('.workspace');
+
+function setDocStatus(kind, label) {
+  docStatus.className = `badge badge--${kind}`;
+  docStatus.textContent = label;
+}
+
 const INGEST_URL = 'https://fouraces.app.n8n.cloud/webhook-test/ab25033f-5b82-4a79-ba47-3fc6a75d529b';
 const CHAT_URL = 'https://fouraces.app.n8n.cloud/webhook-test/226abf88-2457-4e7d-bf50-7a5afd8441d2';
 let currentUrl = null;
@@ -21,6 +36,7 @@ let uploadToken = 0;      // lets a newer upload cancel the result of an older o
 function setChatEnabled(enabled) {
   input.disabled = !enabled;
   sendBtn.disabled = !enabled || !input.value.trim();
+  input.placeholder = enabled ? 'Ask a question about the contract' : 'Upload and index a contract to start';
 }
 setChatEnabled(false);
 
@@ -60,11 +76,21 @@ function loadFile(file) {
   viewer.src = currentUrl;
   viewerWrap.hidden = false;
   dropZone.hidden = true;
+  emptyState.hidden = true;
 
   fileNameEl.textContent = file.name;
-  fileNameEl.hidden = false;
+  fileNameEl.title = file.name;
   replaceBtn.hidden = false;
+  openLink.href = currentUrl;
+  openLink.hidden = false;
+  docNameEl.textContent = file.name;
+  docNameEl.title = file.name;
+  docHeader.hidden = false;
   fileMetaEl.textContent = formatSize(file.size);
+  chatContext.textContent = file.name;
+  chatContext.hidden = false;
+  suggestions.hidden = true;
+  setDocStatus('info', 'Indexing…');
 
   const token = ++uploadToken;
   const status = addMessage('assistant', 'Indexing contract…');
@@ -73,12 +99,15 @@ function loadFile(file) {
       if (token !== uploadToken) return;
       currentFile = file;
       status.textContent = `Loaded "${file.name}". What would you like to know?`;
+      setDocStatus('success', 'Indexed');
+      suggestions.hidden = false;
       setChatEnabled(true);
       input.focus();
     })
     .catch(err => {
       if (token !== uploadToken) return;
       console.error(err);
+      setDocStatus('danger', 'Indexing failed');
       status.classList.add('error-message');
       status.textContent = `Sorry, the contract could not be indexed (${err.message}). Please upload it again using "Replace file".`;
     })
@@ -122,6 +151,7 @@ form.addEventListener('submit', e => {
   const text = input.value.trim();
   if (!text) return;
   addMessage('user', text);
+  suggestions.hidden = true;
   input.value = '';
   sendBtn.disabled = true;
 
@@ -187,11 +217,13 @@ function renderAnswer(el, data) {
   answer.textContent = data.response;
   el.appendChild(answer);
 
+  // Sources and reasoning are collapsed disclosures, shown only when the response has them.
   const citations = Array.isArray(data.citation) ? data.citation.filter(Boolean) : [];
   if (citations.length) {
-    const label = document.createElement('div');
-    label.className = 'answer-label';
-    label.textContent = 'Citations';
+    const details = document.createElement('details');
+    details.className = 'disclosure';
+    const summary = document.createElement('summary');
+    summary.textContent = `Sources (${citations.length})`;
     const list = document.createElement('ul');
     list.className = 'citations';
     citations.forEach(c => {
@@ -199,16 +231,36 @@ function renderAnswer(el, data) {
       li.textContent = c;
       list.appendChild(li);
     });
-    el.append(label, list);
+    details.append(summary, list);
+    el.appendChild(details);
   }
 
   if (data.reasoning) {
-    const label = document.createElement('div');
-    label.className = 'answer-label';
-    label.textContent = 'Reasoning';
+    const details = document.createElement('details');
+    details.className = 'disclosure';
+    const summary = document.createElement('summary');
+    summary.textContent = 'Show model reasoning';
     const p = document.createElement('div');
     p.className = 'reasoning';
     p.textContent = data.reasoning;
-    el.append(label, p);
+    details.append(summary, p);
+    el.appendChild(details);
   }
 }
+
+// Suggested questions go through the normal submit path, exactly like typed messages.
+suggestions.addEventListener('click', e => {
+  const btn = e.target.closest('.suggestion');
+  if (!btn || input.disabled) return;
+  input.value = btn.textContent;
+  sendBtn.disabled = false;
+  form.requestSubmit();
+});
+
+// Small screens: one pane at a time.
+document.querySelectorAll('.view-switch__btn').forEach(btn =>
+  btn.addEventListener('click', () => {
+    workspace.dataset.view = btn.dataset.view;
+    document.querySelectorAll('.view-switch__btn').forEach(b =>
+      b.setAttribute('aria-pressed', String(b === btn)));
+  }));

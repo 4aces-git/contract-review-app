@@ -7,33 +7,64 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <!-- Zone A: shell. Workspace > document hierarchy plus the real document actions. -->
   <header class="topbar">
     <div class="brand">
       <span class="logo" aria-hidden="true">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 14l2 2 4-4"/></svg>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 14l2 2 4-4"/></svg>
       </span>
       <span class="brand-name">Contract Review</span>
     </div>
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <span class="crumb">Workspace</span>
+      <span class="crumb-sep" aria-hidden="true">›</span>
+      <span id="file-name" class="crumb crumb--current" aria-current="page">No contract loaded</span>
+    </nav>
     <div class="topbar-actions">
-      <span id="file-name" class="file-name" hidden></span>
+      <a id="open-link" class="btn-outline" target="_blank" rel="noopener noreferrer" hidden>Open in new tab</a>
       <button id="replace-btn" type="button" class="btn-outline" hidden>Replace file</button>
     </div>
   </header>
 
-  <main class="layout">
-    <section class="panel contract-panel" aria-label="Contract preview">
-      <div class="panel-header">
-        <h2>Contract</h2>
-        <span id="file-meta" class="file-meta"></span>
+  <div class="view-switch" role="group" aria-label="Switch view">
+    <button type="button" class="view-switch__btn" data-view="document" aria-pressed="true">Document</button>
+    <button type="button" class="view-switch__btn" data-view="assistant" aria-pressed="false">Assistant</button>
+  </div>
+
+  <main class="workspace" data-view="document">
+    <!-- Zone B: document workspace (dominant) -->
+    <section class="pane contract-panel" aria-label="Contract preview">
+      <div id="doc-header" class="doc-header" hidden>
+        <span class="file-tile" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>
+        </span>
+        <div class="doc-header__text">
+          <p id="doc-name" class="doc-header__name"></p>
+          <p class="doc-header__meta">PDF · <span id="file-meta"></span></p>
+        </div>
+        <span id="doc-status" class="badge" role="status"></span>
       </div>
 
-      <div id="drop-zone" class="drop-zone" tabindex="0" role="button" aria-label="Upload a PDF contract">
-        <div class="drop-icon" aria-hidden="true">
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+      <div id="empty-state" class="empty-state">
+        <div class="intro">
+          <h1 class="intro__title">Ask questions about a contract</h1>
+          <p class="intro__text">Upload a PDF, then ask in plain language. Answers come from the contract, with the passages they were drawn from.</p>
         </div>
-        <p class="drop-title">Upload a contract</p>
-        <p class="drop-sub">Drag and drop a PDF here, or click to browse</p>
-        <span class="btn-primary">Choose PDF</span>
+
+        <div id="drop-zone" class="drop-zone" tabindex="0" role="button" aria-label="Upload a PDF contract">
+          <div class="drop-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+          </div>
+          <p class="drop-title">Upload a contract</p>
+          <p class="drop-sub">Drag and drop a PDF here, or click to browse</p>
+          <span class="btn-primary">Choose PDF</span>
+        </div>
+
+        <ol class="steps">
+          <li><span class="steps__n">1</span>Upload a PDF</li>
+          <li><span class="steps__n">2</span>Wait for indexing</li>
+          <li><span class="steps__n">3</span>Ask your question</li>
+        </ol>
       </div>
       <input id="file-input" type="file" accept="application/pdf,.pdf" hidden>
 
@@ -44,24 +75,34 @@
       </div>
     </section>
 
-    <section class="panel chat-panel" aria-label="Chat">
+    <!-- Zone C: assistant -->
+    <section class="pane chat-panel" aria-label="Assistant">
       <div class="panel-header">
-        <h2>Ask about this contract</h2>
-        <span class="badge">Simulated</span>
+        <h2>Assistant</h2>
+        <span id="chat-context" class="chip" hidden></span>
       </div>
 
-      <div id="messages" class="messages" aria-live="polite">
+      <div id="messages" class="messages" role="log" aria-live="polite">
         <div class="message assistant">Upload a contract, then ask me questions about it.</div>
+      </div>
+
+      <div id="suggestions" class="suggestions" hidden>
+        <p class="suggestions__label">Try asking</p>
+        <button type="button" class="suggestion">What is the term of this agreement?</button>
+        <button type="button" class="suggestion">What are the payment terms?</button>
+        <button type="button" class="suggestion">How can either party terminate the contract?</button>
+        <button type="button" class="suggestion">Who are the parties to this contract?</button>
       </div>
 
       <form id="chat-form" class="chat-form" autocomplete="off">
         <label for="chat-input" class="sr-only">Message</label>
         <input id="chat-input" type="text" placeholder="Ask a question about the contract">
         <button id="send-btn" type="submit" class="btn-accent" disabled>
-          Send
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg>
+          <span class="btn-accent__label">Send</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg>
         </button>
       </form>
+      <p class="composer-note">Enter to send · AI-generated, verify against the source</p>
     </section>
   </main>
 
