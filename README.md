@@ -20,13 +20,17 @@ That's it. There is nothing to install.
 
 ## Connecting the chat
 
-The chat sends a `POST` request (multipart form data with a `file` and a `message`) to the webhook set at the top of `app.js`:
+The app uses two webhooks, set at the top of `app.js`:
 
 ```js
-const WEBHOOK_URL = '...';
+const INGEST_URL = '...';
+const CHAT_URL = '...';
 ```
 
-Change that URL to point at your own webhook. It should reply with JSON in this shape:
+- **Ingestion:** when a PDF is uploaded, it is sent once as form data (field `data`) to `INGEST_URL`. The chat stays disabled until this succeeds.
+- **Chat:** each question is sent as form data (field `message`) to `CHAT_URL`. The PDF is not re-sent. The backend is assumed to hold one contract at a time.
+
+The chat webhook should reply with JSON in this shape:
 
 ```json
 {

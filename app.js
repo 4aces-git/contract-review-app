@@ -11,9 +11,28 @@ const input = document.getElementById('chat-input');
 const sendBtn = document.getElementById('send-btn');
 const messages = document.getElementById('messages');
 
-const WEBHOOK_URL = 'https://fouraces.app.n8n.cloud/webhook-test/b760a5ec-97b7-47b6-8f25-10faece02019';
+const INGEST_URL = 'https://fouraces.app.n8n.cloud/webhook-test/ab25033f-5b82-4a79-ba47-3fc6a75d529b';
+const CHAT_URL = 'https://fouraces.app.n8n.cloud/webhook-test/226abf88-2457-4e7d-bf50-7a5afd8441d2';
 let currentUrl = null;
-let currentFile = null;
+let currentFile = null;   // set only after the contract has been indexed successfully
+let uploadToken = 0;      // lets a newer upload cancel the result of an older one
+
+// The chat stays locked until the contract has been indexed.
+function setChatEnabled(enabled) {
+  input.disabled = !enabled;
+  sendBtn.disabled = !enabled || !input.value.trim();
+}
+setChatEnabled(false);
+
+async function ingestFile(file) {
+  const body = new FormData();
+  body.append('data', file, file.name);
+  const res = await fetch(INGEST_URL, { method: 'POST', body });
+  if (!res.ok) {
+    const raw = await res.text();
+    throw new Error(`HTTP ${res.status}: ${raw.trim().slice(0, 200) || '(empty body)'}`);
+  }
+}
 
 function showError(msg) {
   errorEl.textContent = msg;
@@ -33,7 +52,8 @@ function loadFile(file) {
     return;
   }
   showError('');
-  currentFile = file;
+  currentFile = null;
+  setChatEnabled(false);
   if (currentUrl) URL.revokeObjectURL(currentUrl);
   currentUrl = URL.createObjectURL(file);
 
@@ -46,8 +66,23 @@ function loadFile(file) {
   replaceBtn.hidden = false;
   fileMetaEl.textContent = formatSize(file.size);
 
-  addMessage('assistant', `Loaded "${file.name}". What would you like to know?`);
-  input.focus();
+  const token = ++uploadToken;
+  const status = addMessage('assistant', 'Indexing contract…');
+  ingestFile(file)
+    .then(() => {
+      if (token !== uploadToken) return;
+      currentFile = file;
+      status.textContent = `Loaded "${file.name}". What would you like to know?`;
+      setChatEnabled(true);
+      input.focus();
+    })
+    .catch(err => {
+      if (token !== uploadToken) return;
+      console.error(err);
+      status.classList.add('error-message');
+      status.textContent = `Sorry, the contract could not be indexed (${err.message}). Please upload it again using "Replace file".`;
+    })
+    .finally(() => { messages.scrollTop = messages.scrollHeight; });
 }
 
 fileInput.addEventListener('change', () => {
@@ -79,7 +114,7 @@ function addMessage(role, text) {
 }
 
 input.addEventListener('input', () => {
-  sendBtn.disabled = !input.value.trim();
+  sendBtn.disabled = input.disabled || !input.value.trim();
 });
 
 form.addEventListener('submit', e => {
@@ -98,7 +133,7 @@ form.addEventListener('submit', e => {
   const pending = addMessage('assistant', '');
   pending.innerHTML = '<span class="typing" aria-label="Typing"><span></span><span></span><span></span></span>';
 
-  askWebhook(currentFile, text)
+  askWebhook(text)
     .then(data => renderAnswer(pending, data))
     .catch(err => {
       console.error(err);
@@ -108,12 +143,11 @@ form.addEventListener('submit', e => {
     .finally(() => { messages.scrollTop = messages.scrollHeight; });
 });
 
-async function askWebhook(file, message) {
+async function askWebhook(message) {
   const body = new FormData();
-  body.append('file', file, file.name);
   body.append('message', message);
 
-  const res = await fetch(WEBHOOK_URL, { method: 'POST', body });
+  const res = await fetch(CHAT_URL, { method: 'POST', body });
   const raw = await res.text();
   const snippet = raw.trim().slice(0, 200) || '(empty body)';
   if (!res.ok) throw new Error(`HTTP ${res.status}: ${snippet}`);
