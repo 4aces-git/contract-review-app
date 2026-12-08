@@ -26,8 +26,8 @@ function setDocStatus(kind, label) {
   docStatus.textContent = label;
 }
 
-const INGEST_URL = 'https://fouraces.app.n8n.cloud/webhook-test/ab25033f-5b82-4a79-ba47-3fc6a75d529b';
-const CHAT_URL = 'https://fouraces.app.n8n.cloud/webhook-test/226abf88-2457-4e7d-bf50-7a5afd8441d2';
+// Webhook URLs come from config.js (window.APP_CONFIG), which loads before this file.
+const { INGEST_URL, CHAT_URL } = window.APP_CONFIG;
 let currentUrl = null;
 let currentFile = null;   // set only after the contract has been indexed successfully
 let uploadToken = 0;      // lets a newer upload cancel the result of an older one

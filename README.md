@@ -20,11 +20,11 @@ That's it. There is nothing to install.
 
 ## Connecting the chat
 
-The app uses two webhooks, set at the top of `app.js`:
+The app uses two webhooks, set in `config.js` (copy `config.example.js`):
 
 ```js
-const INGEST_URL = '...';
-const CHAT_URL = '...';
+INGEST_URL: '...',
+CHAT_URL: '...',
 ```
 
 - **Ingestion:** when a PDF is uploaded, it is sent once as form data (field `data`) to `INGEST_URL`. The chat stays disabled until this succeeds.
