@@ -21,6 +21,7 @@
       <span id="file-name" class="crumb crumb--current" aria-current="page">No contract loaded</span>
     </nav>
     <div class="topbar-actions">
+      <button id="feedback-btn" type="button" class="btn-outline" aria-haspopup="dialog">Feedback</button>
       <a id="open-link" class="btn-outline" target="_blank" rel="noopener noreferrer" hidden>Open in new tab</a>
       <button id="replace-btn" type="button" class="btn-outline" hidden>Replace file</button>
     </div>
@@ -106,6 +107,73 @@
     </section>
   </main>
 
+  <!-- Feedback dialog (frontend only; submit handler lives in feedback.js) -->
+  <dialog id="feedback-dialog" class="dialog" aria-labelledby="feedback-title">
+    <div class="dialog__panel">
+      <header class="dialog__header">
+        <h2 id="feedback-title" class="dialog__title">Send feedback</h2>
+        <button type="button" class="icon-btn" id="feedback-close" aria-label="Close feedback">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>
+        </button>
+      </header>
+
+      <form id="feedback-form" class="dialog__body" novalidate>
+        <div id="feedback-banner" class="banner banner--danger" role="alert" hidden>
+          Something went wrong sending your feedback. Your answers are still here. Please try again.
+        </div>
+
+        <fieldset class="field" id="rating-field">
+          <legend class="field__label">Rating <span class="field__req" aria-hidden="true">*</span></legend>
+          <div class="rating" role="radiogroup" aria-describedby="rating-hint rating-error" aria-required="true">
+            <label class="rating__opt"><input type="radio" name="rating" value="1"><span>1</span></label>
+            <label class="rating__opt"><input type="radio" name="rating" value="2"><span>2</span></label>
+            <label class="rating__opt"><input type="radio" name="rating" value="3"><span>3</span></label>
+            <label class="rating__opt"><input type="radio" name="rating" value="4"><span>4</span></label>
+            <label class="rating__opt"><input type="radio" name="rating" value="5"><span>5</span></label>
+          </div>
+          <p id="rating-hint" class="field__hint rating__scale"><span>1 = Poor</span><span>5 = Excellent</span></p>
+          <p id="rating-error" class="field__error" hidden></p>
+        </fieldset>
+
+        <div class="field">
+          <label class="field__label" for="fb-comment">Feedback <span class="field__req" aria-hidden="true">*</span></label>
+          <textarea id="fb-comment" name="comment" class="input input--area" rows="4" maxlength="2000" aria-required="true" aria-describedby="comment-error" placeholder="What worked well, and what could be better?"></textarea>
+          <p id="comment-error" class="field__error" hidden></p>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label class="field__label" for="fb-name">Name <span class="field__opt">(optional)</span></label>
+            <input id="fb-name" name="name" type="text" class="input" autocomplete="name" maxlength="100">
+          </div>
+          <div class="field">
+            <label class="field__label" for="fb-email">Email <span class="field__opt">(optional)</span></label>
+            <input id="fb-email" name="email" type="email" class="input" autocomplete="email" aria-describedby="email-error" maxlength="254">
+            <p id="email-error" class="field__error" hidden></p>
+          </div>
+        </div>
+
+        <footer class="dialog__footer">
+          <button type="button" id="feedback-cancel" class="btn-secondary">Cancel</button>
+          <button type="submit" id="feedback-submit" class="btn-accent">
+            <span class="spinner" aria-hidden="true" hidden></span>
+            <span id="feedback-submit-label">Submit feedback</span>
+          </button>
+        </footer>
+      </form>
+
+      <div id="feedback-success" class="dialog__body dialog__success" role="status" hidden>
+        <span class="success-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>
+        </span>
+        <h3 class="dialog__success-title" tabindex="-1">Thank you for your feedback</h3>
+        <p class="dialog__success-text">It helps us make Contract Review better.</p>
+        <button type="button" id="feedback-done" class="btn-accent">Done</button>
+      </div>
+    </div>
+  </dialog>
+
   <script src="app.js"></script>
+  <script src="feedback.js"></script>
 </body>
 </html>
