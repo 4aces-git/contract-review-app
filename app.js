@@ -27,7 +27,23 @@ function setDocStatus(kind, label) {
 }
 
 // Webhook URLs come from config.js (window.APP_CONFIG), which loads before this file.
-const { INGEST_URL, CHAT_URL } = window.APP_CONFIG;
+const { INGEST_URL, CHAT_URL } = window.APP_CONFIG || {};
+const isConfigured = u => typeof u === 'string' && /^https?:\/\//.test(u) && !u.includes('YOUR_');
+const configured = isConfigured(INGEST_URL) && isConfigured(CHAT_URL);
+
+// fetch with a timeout so a stalled webhook cannot leave the UI waiting forever.
+async function fetchWithTimeout(url, options, ms) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), ms);
+  try {
+    return await fetch(url, { ...options, signal: ctrl.signal });
+  } catch (err) {
+    if (err.name === 'AbortError') throw new Error(`the server did not respond within ${Math.round(ms / 1000)}s`);
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 let currentUrl = null;
 let currentFile = null;   // set only after the contract has been indexed successfully
 let uploadToken = 0;      // lets a newer upload cancel the result of an older one
@@ -43,7 +59,7 @@ setChatEnabled(false);
 async function ingestFile(file) {
   const body = new FormData();
   body.append('data', file, file.name);
-  const res = await fetch(INGEST_URL, { method: 'POST', body });
+  const res = await fetchWithTimeout(INGEST_URL, { method: 'POST', body }, 120000);
   if (!res.ok) {
     const raw = await res.text();
     throw new Error(`HTTP ${res.status}: ${raw.trim().slice(0, 200) || '(empty body)'}`);
@@ -62,6 +78,10 @@ function formatSize(bytes) {
 
 function loadFile(file) {
   if (!file) return;
+  if (!configured) {
+    showError('The app is not configured. Copy config.example.js to config.js and set the webhook URLs.');
+    return;
+  }
   const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
   if (!isPdf) {
     showError('Please upload a PDF file.');
@@ -96,7 +116,7 @@ function loadFile(file) {
   const status = addMessage('assistant', 'Indexing contract…');
   ingestFile(file)
     .then(() => {
-      if (token !== uploadToken) return;
+      if (token !== uploadToken) { status.remove(); return; }
       currentFile = file;
       status.textContent = `Loaded "${file.name}". What would you like to know?`;
       setDocStatus('success', 'Indexed');
@@ -106,7 +126,7 @@ function loadFile(file) {
       restoreChatHistory(file.name, status); // prior Q&A for this contract, if any
     })
     .catch(err => {
-      if (token !== uploadToken) return;
+      if (token !== uploadToken) { status.remove(); return; }
       console.error(err);
       setDocStatus('danger', 'Indexing failed');
       showError(`Indexing failed: ${err.message}`); // visible in the document pane, not only in the chat thread
@@ -122,9 +142,6 @@ fileInput.addEventListener('change', () => {
 });
 
 dropZone.addEventListener('click', () => fileInput.click());
-dropZone.addEventListener('keydown', e => {
-  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); }
-});
 replaceBtn.addEventListener('click', () => fileInput.click());
 
 // Drag and drop anywhere on the contract panel (also works when replacing)
@@ -166,8 +183,13 @@ form.addEventListener('submit', e => {
   pending.innerHTML = '<span class="typing" aria-label="Typing"><span></span><span></span><span></span></span>';
 
   const askedAbout = currentFile.name; // the contract this question belongs to, even if it is replaced meanwhile
-  askWebhook(text)
+  askWebhook(text, askedAbout)
     .then(data => {
+      if (!currentFile || currentFile.name !== askedAbout) {
+        // The contract was replaced while this answer was pending; it would land in the wrong thread.
+        pending.textContent = 'This answer was discarded because the contract changed. Please ask again.';
+        return;
+      }
       renderAnswer(pending, data);
       saveChatMessage(askedAbout, text, data); // fire-and-forget; never affects the chat
     })
@@ -179,11 +201,12 @@ form.addEventListener('submit', e => {
     .finally(() => { messages.scrollTop = messages.scrollHeight; });
 });
 
-async function askWebhook(message) {
+async function askWebhook(message, contractName) {
   const body = new FormData();
   body.append('message', message);
+  body.append('contract_name', contractName);
 
-  const res = await fetch(CHAT_URL, { method: 'POST', body });
+  const res = await fetchWithTimeout(CHAT_URL, { method: 'POST', body }, 90000);
   const raw = await res.text();
   const snippet = raw.trim().slice(0, 200) || '(empty body)';
   if (!res.ok) throw new Error(`HTTP ${res.status}: ${snippet}`);
@@ -192,6 +215,7 @@ async function askWebhook(message) {
   if (data) return data;
   // Fallback: the webhook returned plain text instead of the JSON shape.
   if (!raw.trim()) throw new Error('the webhook returned an empty response');
+  if (/^[\[{]/.test(raw.trim())) throw new Error('the webhook returned an unexpected response');
   return { response: raw.trim(), citation: [], reasoning: '' };
 }
 
@@ -234,7 +258,7 @@ function renderAnswer(el, data) {
     list.className = 'citations';
     citations.forEach(c => {
       const li = document.createElement('li');
-      li.textContent = c;
+      li.textContent = typeof c === 'string' ? c : JSON.stringify(c);
       list.appendChild(li);
     });
     details.append(summary, list);

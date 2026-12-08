@@ -63,6 +63,7 @@ function restoreChatHistory(fileName, anchorEl) {
     end.textContent = 'Now';
     nodes.push(end);
     nodes.forEach(n => messages.insertBefore(n, anchorEl));
+    messages.scrollTop = messages.scrollHeight;
   }).catch(err => {
     seenContracts.delete(name);
     console.warn('Could not load earlier chat:', err);

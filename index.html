@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Contract Review</title>
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -53,13 +53,13 @@
           <p class="intro__text">Upload a PDF, then ask in plain language. Answers come from the contract, with the passages they were drawn from.</p>
         </div>
 
-        <div id="drop-zone" class="drop-zone" tabindex="0" role="button" aria-label="Upload a PDF contract">
+        <div id="drop-zone" class="drop-zone">
           <div class="drop-icon" aria-hidden="true">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
           </div>
           <p class="drop-title">Upload a contract</p>
           <p class="drop-sub">Drag and drop a PDF here, or click to browse</p>
-          <span class="btn-primary">Choose PDF</span>
+          <button type="button" class="btn-primary">Choose PDF</button>
         </div>
 
         <ol class="steps">
@@ -118,19 +118,19 @@
         </button>
       </header>
 
-      <form id="feedback-form" class="dialog__body" method="post" novalidate>
+      <form id="feedback-form" class="dialog__body" novalidate>
         <div id="feedback-banner" class="banner banner--danger" role="alert" hidden>
           Something went wrong sending your feedback. Your answers are still here. Please try again.
         </div>
 
-        <fieldset class="field" id="rating-field">
-          <legend class="field__label">Rating <span class="field__req" aria-hidden="true">*</span></legend>
-          <div class="rating" role="radiogroup" aria-describedby="rating-hint rating-error" aria-required="true">
-            <label class="rating__opt"><input type="radio" name="rating" value="1"><span>1</span></label>
-            <label class="rating__opt"><input type="radio" name="rating" value="2"><span>2</span></label>
-            <label class="rating__opt"><input type="radio" name="rating" value="3"><span>3</span></label>
-            <label class="rating__opt"><input type="radio" name="rating" value="4"><span>4</span></label>
-            <label class="rating__opt"><input type="radio" name="rating" value="5"><span>5</span></label>
+        <fieldset class="field" id="rating-field" aria-describedby="rating-hint rating-error">
+          <legend class="field__label">Rating <span class="field__req" aria-hidden="true">*</span><span class="sr-only"> (required)</span></legend>
+          <div class="rating">
+            <label class="rating__opt"><input type="radio" name="rating" value="1"><span><span aria-hidden="true">1</span><span class="sr-only">1 out of 5</span></span></label>
+            <label class="rating__opt"><input type="radio" name="rating" value="2"><span><span aria-hidden="true">2</span><span class="sr-only">2 out of 5</span></span></label>
+            <label class="rating__opt"><input type="radio" name="rating" value="3"><span><span aria-hidden="true">3</span><span class="sr-only">3 out of 5</span></span></label>
+            <label class="rating__opt"><input type="radio" name="rating" value="4"><span><span aria-hidden="true">4</span><span class="sr-only">4 out of 5</span></span></label>
+            <label class="rating__opt"><input type="radio" name="rating" value="5"><span><span aria-hidden="true">5</span><span class="sr-only">5 out of 5</span></span></label>
           </div>
           <p id="rating-hint" class="field__hint rating__scale"><span>1 = Poor</span><span>5 = Excellent</span></p>
           <p id="rating-error" class="field__error" hidden></p>

@@ -27,6 +27,9 @@ const Supabase = (() => {
         throw new Error(`Supabase ${res.status}: ${text.slice(0, 200)}`);
       }
       return res.status === 204 ? null : res.json().catch(() => null);
+    } catch (err) {
+      if (err.name === 'AbortError') throw new Error('Supabase request timed out');
+      throw err;
     } finally {
       clearTimeout(timer);
     }
