@@ -1,18 +1,14 @@
-// Feedback form: frontend only.
-// TEMPORARY: submitFeedback() is a mock so the full flow can be tested.
-// Replace its body with the real (Supabase) call in the next step; the UI
-// only relies on it returning a promise that resolves or rejects.
-// Test the error state by opening the app with ?feedback=error
-function submitFeedback(payload) {
-  return new Promise((resolve, reject) => {
-    setTimeout(() => {
-      if (new URLSearchParams(location.search).get('feedback') === 'error') {
-        reject(new Error('Mock failure'));
-      } else {
-        resolve(payload);
-      }
-    }, 1200);
-  });
+// Feedback form. Submits to the Supabase `feedback` table (public INSERT only).
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// Re-validates so invalid input is never sent, whatever the UI did.
+function submitFeedback({ rating, comment, name, email }) {
+  const ok = Number.isInteger(rating) && rating >= 1 && rating <= 5
+    && typeof comment === 'string' && comment.trim().length > 0 && comment.length <= 2000
+    && (!name || name.length <= 100)
+    && (!email || (email.length <= 254 && EMAIL_RE.test(email)));
+  if (!ok) return Promise.reject(new Error('Invalid feedback'));
+  return Supabase.insert('feedback', { rating, feedback: comment.trim(), name: name || null, email: email || null });
 }
 
 (() => {
@@ -50,7 +46,7 @@ function submitFeedback(payload) {
     if (!rating) errors.push(form.querySelector('input[name="rating"]'));
     setError(comment, commentError, c ? '' : 'Please share your feedback.');
     if (!c) errors.push(comment);
-    const emailBad = e && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+    const emailBad = e && !EMAIL_RE.test(e);
     setError(email, emailError, emailBad ? 'Enter a valid email address.' : '');
     if (emailBad) errors.push(email);
     return { errors, values: {
@@ -110,6 +106,7 @@ function submitFeedback(payload) {
       delete form.dataset.touched;
       success.querySelector('.dialog__success-title').focus();
     } catch (err) {
+      console.error(err);
       banner.hidden = false;
       setBusy(false);
     } finally {

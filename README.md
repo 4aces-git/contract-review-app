@@ -54,3 +54,11 @@ Notes:
 | `index.html` | Page structure |
 | `styles.css` | Styling |
 | `app.js` | Upload, PDF preview and chat logic |
+
+## Supabase (feedback and chat history)
+
+Feedback and saved chats go to Supabase through its REST API using only the public anon/publishable key.
+
+1. In the Supabase SQL editor, run `supabase/schema.sql` (creates `feedback` and `chat_messages` with RLS).
+2. Copy `config.example.js` to `config.js` and fill in the project URL and anon key. `config.js` is git-ignored. Never put a service-role key in frontend code.
+3. Chat messages are saved silently after each answer. **Chat history** in the top bar lists past conversations per contract; re-opening a contract with the same file name shows its earlier Q&A.

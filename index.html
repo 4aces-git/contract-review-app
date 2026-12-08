@@ -21,6 +21,7 @@
       <span id="file-name" class="crumb crumb--current" aria-current="page">No contract loaded</span>
     </nav>
     <div class="topbar-actions">
+      <button id="history-btn" type="button" class="btn-outline" aria-haspopup="dialog">Chat history</button>
       <button id="feedback-btn" type="button" class="btn-outline" aria-haspopup="dialog">Feedback</button>
       <a id="open-link" class="btn-outline" target="_blank" rel="noopener noreferrer" hidden>Open in new tab</a>
       <button id="replace-btn" type="button" class="btn-outline" hidden>Replace file</button>
@@ -117,7 +118,7 @@
         </button>
       </header>
 
-      <form id="feedback-form" class="dialog__body" novalidate>
+      <form id="feedback-form" class="dialog__body" method="post" novalidate>
         <div id="feedback-banner" class="banner banner--danger" role="alert" hidden>
           Something went wrong sending your feedback. Your answers are still here. Please try again.
         </div>
@@ -173,7 +174,28 @@
     </div>
   </dialog>
 
+  <!-- Chat history dialog: past conversations per contract, read from Supabase -->
+  <dialog id="history-dialog" class="dialog dialog--tall" aria-labelledby="history-title">
+    <div class="dialog__panel">
+      <header class="dialog__header">
+        <div class="dialog__lead">
+          <button type="button" class="icon-btn" id="history-back" aria-label="Back to all conversations" hidden>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+          </button>
+          <h2 id="history-title" class="dialog__title">Chat history</h2>
+        </div>
+        <button type="button" class="icon-btn" id="history-close" aria-label="Close chat history">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>
+        </button>
+      </header>
+      <div id="history-body" class="history-body" aria-live="polite"></div>
+    </div>
+  </dialog>
+
+  <script src="config.js"></script>
+  <script src="supabase.js"></script>
   <script src="app.js"></script>
+  <script src="history.js"></script>
   <script src="feedback.js"></script>
 </body>
 </html>

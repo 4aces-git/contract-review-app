@@ -582,3 +582,34 @@ button { font-family: inherit; cursor: pointer; }
   .icon-btn { width: 44px; height: 44px; }
   #feedback-btn { min-height: 44px; }
 }
+
+/* ==========================================================================
+   Chat history
+   ========================================================================== */
+.dialog--tall { width: min(640px, calc(100vw - 32px)); height: min(640px, calc(100dvh - 32px)); }
+.dialog__lead { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.dialog__lead .dialog__title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dialog__lead [hidden] { display: none; }
+.history-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; }
+.history-list { list-style: none; margin: 0; padding: var(--space-2); display: flex; flex-direction: column; gap: var(--space-1); }
+.history-item {
+  display: flex; flex-direction: column; gap: 2px; width: 100%; padding: var(--space-3); text-align: left;
+  background: transparent; border: 1px solid transparent; border-radius: var(--radius-lg); color: var(--text-primary);
+  transition: background 100ms ease-out, border-color 100ms ease-out;
+}
+.history-item:hover { background: var(--bg-sunken); border-color: var(--border-subtle); }
+.history-item__name { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.history-item__meta { font-size: 12px; line-height: 18px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.history-thread { flex: none; }
+.history-state {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-3);
+  padding: var(--space-8) var(--space-5); text-align: center; color: var(--text-secondary);
+}
+.history-state p { margin: 0; }
+.history-state--error p { color: var(--danger-text); }
+.skeleton { background: linear-gradient(90deg, var(--bg-sunken), var(--bg-app), var(--bg-sunken)); background-size: 200% 100%; animation: shimmer 1.4s infinite linear; border-radius: var(--radius-lg); }
+.skeleton--row { height: 56px; }
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.thread-divider { align-self: stretch; display: flex; align-items: center; gap: var(--space-3); font-size: 12px; line-height: 18px; color: var(--text-secondary); }
+.thread-divider::before, .thread-divider::after { content: ""; flex: 1; height: 1px; background: var(--border-subtle); }
+@media (max-width: 767px) { #history-btn { min-height: 44px; } }

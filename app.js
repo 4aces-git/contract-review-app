@@ -103,6 +103,7 @@ function loadFile(file) {
       suggestions.hidden = false;
       setChatEnabled(true);
       input.focus();
+      restoreChatHistory(file.name, status); // prior Q&A for this contract, if any
     })
     .catch(err => {
       if (token !== uploadToken) return;
@@ -164,8 +165,12 @@ form.addEventListener('submit', e => {
   const pending = addMessage('assistant', '');
   pending.innerHTML = '<span class="typing" aria-label="Typing"><span></span><span></span><span></span></span>';
 
+  const askedAbout = currentFile.name; // the contract this question belongs to, even if it is replaced meanwhile
   askWebhook(text)
-    .then(data => renderAnswer(pending, data))
+    .then(data => {
+      renderAnswer(pending, data);
+      saveChatMessage(askedAbout, text, data); // fire-and-forget; never affects the chat
+    })
     .catch(err => {
       console.error(err);
       pending.classList.add('error-message');
